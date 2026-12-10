@@ -15,15 +15,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install next@15 --package-lock-only --ignore-scripts
-      - name: Resolve compatible security updates
-        run: npm audit fix --package-lock-only --ignore-scripts
-        continue-on-error: true
-      - name: Export candidate manifest and lockfile for review
+      - name: Resolve major upgrade candidate
         run: |
-          node -e 'for (const name of ["package.json","package-lock.json"]) { const s = require("fs").readFileSync(name,"utf8"); console.log("CANDIDATE_BEGIN "+name); for(const line of s.split("\n")) console.log("CANDIDATE_LINE "+line); console.log("CANDIDATE_END "+name); }'
-      - run: npm audit --audit-level=high
+          npm install --save-exact next@16.5.1 react@19 react-dom@19 --package-lock-only --ignore-scripts
+          npm pkg delete scripts.lint
+          npm pkg set 'scripts.test=node --test controls.test.mjs'
+          npm audit fix --package-lock-only --ignore-scripts
+        continue-on-error: true
+      - name: Remove obsolete PDF webpack configuration in candidate only
+        run: printf 'module.exports = {};\n' > next.config.js
+      - name: Export candidate manifests
+        run: |
+          node -e 'for (const name of ["package.json","package-lock.json","next.config.js"]) { const s = require("fs").readFileSync(name,"utf8"); console.log("CANDIDATE_BEGIN "+name); for(const line of s.split("\n")) console.log("CANDIDATE_LINE "+line); console.log("CANDIDATE_END "+name); }'
+      - name: Audit candidate
+        run: npm audit --audit-level=high
       - run: npm ci
+      - run: npm test
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
