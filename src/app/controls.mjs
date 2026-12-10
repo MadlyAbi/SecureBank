@@ -5,7 +5,7 @@ const ACCOUNTS = Object.freeze({
 });
 
 export function parseAmount(value) {
-  if (typeof value !== "string" || !/^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,2})?$/.test(value)) {
+  if (typeof value !== "string" || value.trim() !== value || !/^(?:0|[1-9][0-9]{0,5})(?:\.[0-9]{1,2})?$/.test(value)) {
     return null;
   }
   const [whole, fraction = ""] = value.split(".");
@@ -16,8 +16,8 @@ export function parseAmount(value) {
 export function evaluateTransfer(actor, input) {
   const reject = (reason) => ({ allowed: false, reason, audit: { action: "transfer_simulation", outcome: "denied", reason } });
   if (!input || typeof input !== "object" || Array.isArray(input)) return reject("invalid_request");
-  if (!Object.hasOwn(ACCOUNTS, input.from) || ACCOUNTS[input.from].owner !== actor) return reject("source_not_authorized");
-  if (!Object.hasOwn(ACCOUNTS, input.to) || input.to === input.from) return reject("invalid_destination");
+  if (typeof input.from !== "string" || !Object.hasOwn(ACCOUNTS, input.from) || ACCOUNTS[input.from].owner !== actor) return reject("source_not_authorized");
+  if (typeof input.to !== "string" || !Object.hasOwn(ACCOUNTS, input.to) || input.to === input.from) return reject("invalid_destination");
   const cents = parseAmount(input.amount);
   if (cents === null) return reject("invalid_amount");
   if (cents > ACCOUNTS[input.from].balanceCents) return reject("insufficient_balance");

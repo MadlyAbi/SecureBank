@@ -12,14 +12,15 @@ test("valid decimal amount and fixture balance", () => {
 test("ownership check ignores claimed client identity", () => {
   const result = evaluateTransfer("demo-analyst", { from: "LAB-002", to: "LAB-001", amount: "1", actor: "demo-other" });
   assert.equal(result.reason, "source_not_authorized");
+  assert.equal(evaluateTransfer("demo-analyst", { ...valid, from: ["LAB-001"] }).reason, "source_not_authorized");
 });
 test("reject invalid destination and self transfer", () => {
-  for (const to of ["LAB-001", "missing", "__proto__", null]) {
+  for (const to of ["LAB-001", "missing", "__proto__", null, ["LAB-002"], { toString: null }]) {
     assert.equal(evaluateTransfer("demo-analyst", { ...valid, to }).reason, "invalid_destination");
   }
 });
 test("strict positive decimal amounts", () => {
-  for (const value of ["0", "0.00", "-1", "1e2", "1.001", "NaN", "", " 1", "01", 10, null]) assert.equal(parseAmount(value), null);
+  for (const value of ["0", "0.00", "-1", "1e2", "1.001", "NaN", "", " 1", "1\n", "01", 10, null]) assert.equal(parseAmount(value), null);
   assert.equal(parseAmount("0.01"), 1);
   assert.equal(parseAmount("1.2"), 120);
 });
